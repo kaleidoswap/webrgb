@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-02
+
 ### Changed
 
 - The package moves to the `@kaleidoswap` npm scope: install `@kaleidoswap/webrgb`. `@kaleidorg/webrgb` stops receiving releases and will be deprecated.

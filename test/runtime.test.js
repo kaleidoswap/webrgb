@@ -263,6 +263,41 @@ describe("helpers", () => {
 });
 
 describe("mock provider", () => {
+  it("answers isEnabled without NOT_ENABLED, before and after enable()", async () => {
+    const rgb = createMockProvider();
+    assert.equal(await rgb.isEnabled(), false);
+    await rgb.enable();
+    assert.equal(await rgb.isEnabled(), true);
+    assert.ok((await rgb.getInfo()).methods.includes("isEnabled"));
+  });
+
+  it("serves getReceivedMint from its fixture, for its own invoices only", async () => {
+    const plain = createMockProvider();
+    await plain.enable();
+    assert.ok(!(await plain.getInfo()).methods.includes("getReceivedMint"));
+
+    const seen = [];
+    const rgb = createMockProvider({
+      getReceivedMint: async (args) => {
+        seen.push(args);
+        return null;
+      },
+    });
+    await assert.rejects(rgb.getReceivedMint({ invoice: "rgb:~/RGB20/wvout:x" }), (err) => {
+      assert.equal(providerErrorCode(err), "NOT_ENABLED");
+      return true;
+    });
+    await rgb.enable();
+    assert.ok((await rgb.getInfo()).methods.includes("getReceivedMint"));
+    const { invoice } = await rgb.witnessReceive();
+    assert.equal(await rgb.getReceivedMint({ invoice }), null);
+    assert.deepEqual(seen, [{ invoice }]);
+    await assert.rejects(rgb.getReceivedMint({ invoice: "rgb:~/RGB20/wvout:foreign" }), (err) => {
+      assert.equal(providerErrorCode(err), "INVALID_PARAMS");
+      return true;
+    });
+  });
+
   it("refuses calls before enable()", async () => {
     const rgb = createMockProvider();
     await assert.rejects(rgb.getInfo(), (err) => {

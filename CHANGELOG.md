@@ -6,6 +6,22 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-11
+
+### Added
+
+- `isEnabled()`: whether the origin is already connected, without a prompt,
+  so a page can restore its session after a reload. Resolving `true` makes
+  the provider usable without `enable()`.
+- `getReceivedMint({ invoice })`: the BFA mint a bridge prepared for one of
+  the wallet's invoices, checked before the page pays the EVM lock. Bound to
+  the exact invoice and to the origin it was issued to; `assetId` comes from
+  the validated consignment. Read-only after `enable()`. The result matches
+  `RgbReceivedMint` in `@utexo/webrgb`. The mock serves it from a
+  `getReceivedMint` fixture.
+- Conformance: `isEnabled-after-enable` and
+  `getReceivedMint-foreign-invoice`.
+
 ## [0.5.1] - 2026-12-02
 
 ### Changed

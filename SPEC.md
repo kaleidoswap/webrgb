@@ -64,16 +64,25 @@ page that only reads `window.rgb` still works.
 
 ## 3. Connection and consent
 
-`enable()` asks the user to connect the origin. Every other method MUST reject
-with `NOT_ENABLED` until it has resolved. A wallet MAY share one approval
-across its RGB, WebLN and WebBTC providers. `enable()` MUST be idempotent and
-MUST NOT prompt again for an origin already connected.
+`enable()` asks the user to connect the origin. Every other method except
+`isEnabled()` MUST reject with `NOT_ENABLED` until it has resolved. A wallet
+MAY share one approval across its RGB, WebLN and WebBTC providers. `enable()`
+MUST be idempotent and MUST NOT prompt again for an origin already connected.
+
+`isEnabled()` resolves whether the origin is already connected, so a page can
+restore its session after a reload without a click. It MUST NOT prompt or open
+any window, MUST answer only for the calling origin, and resolves `false`
+rather than rejecting when the wallet cannot tell. When it resolves `true`, the
+provider MUST serve calls as if `enable()` had resolved. A locked wallet MAY
+still ask the user to unlock on the next call that needs it.
 
 Beyond the connection, consent is per call:
 
 | Method | Prompts | Notes |
 |--------|---------|-------|
+| `isEnabled` | MUST NOT | Never opens a window, even before `enable()` |
 | `getInfo`, `getAddress`, `listAssets`, `getAssetBalance`, `listTransfers`, `getTransferStatus`, `decodeRgbInvoice`, `getBtcBalance`, `refresh`, `getAssetMetadata` | MUST NOT | Read-only; a page may poll them |
+| `getReceivedMint` | MUST NOT | Read-only after `enable()`; a page may poll an invoice it was issued |
 | `blindReceive` | MUST | Creates an invoice that binds a UTXO |
 | `witnessReceive` | MUST | Creates an invoice the sender funds; the confirmation MUST say "witness" |
 | `createUtxos` | MUST | Spends on-chain bitcoin |
@@ -194,6 +203,23 @@ around them.
   `Assignment::Fungible(0)`, and a wallet MUST read the two the same way —
   `amount: null` here, and the amount the user or the page supplies on send —
   never as a request for zero. Issuers SHOULD prefer `Any`, which says so.
+- **`getReceivedMint({ invoice })`** reports a BFA mint a bridge prepared for
+  one of the wallet's invoices, so the page can check it before paying the
+  EVM lock. The request MUST carry the complete, unchanged invoice; a wallet
+  MUST reject any other argument with `INVALID_PARAMS` and MUST NOT accept a
+  recipient ID in its place. The wallet MUST answer only for an invoice it
+  issued from its active account to the requesting origin, and MUST reject any
+  other with `INVALID_PARAMS`. It MUST refresh incoming transfers, bind the
+  checked mint and its consignment to that exact invoice, and take `assetId`
+  from the consignment it validated, never from the request or the invoice. If
+  the invoice names an asset and the consignment carries another, it MUST
+  reject; if it cannot tell the asset of an any-asset invoice, it MUST reject
+  with `INVALID_PARAMS`. It resolves `null` only while a valid invoice has no
+  checked mint yet, and MUST reject an expired invoice without one, a failed
+  receive or a rejected proof. `network` MUST equal `getInfo().network`.
+  `txid` MAY be absent until the receive is linked to its witness
+  transaction. The method MUST NOT create an invoice, send, burn, or approve
+  or pay an EVM deposit. A receipt does not prove settlement.
 - **`makeLnInvoice(args)`** returns a BOLT-11 invoice carrying the asset. The
   node enforces a minimum HTLC value, so the wallet MAY raise `amountSats`; the
   confirmation MUST show the figure actually encoded.
@@ -253,8 +279,8 @@ console.log(formatReport(await runConformance(window.rgb)));
 
 It never issues, sends, creates an invoice or UTXOs, cancels or signs, so it
 raises no confirmation and costs nothing to run against a funded wallet. It
-checks `getBtcBalance`, `getAssetMetadata` and `refresh` only when `methods`
-lists them.
+checks `getBtcBalance`, `getAssetMetadata`, `getReceivedMint` and `refresh`
+only when `methods` lists them, and `isEnabled` only when the provider has it.
 
 ## 8. Changes
 

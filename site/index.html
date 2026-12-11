@@ -133,6 +133,7 @@
           <div class="row">
             <button data-call="requestProvider">requestProvider()</button>
             <button data-call="enable">enable()</button>
+            <button class="ghost" data-call="isEnabled">isEnabled()</button>
             <button data-call="getInfo">getInfo()</button>
             <button class="ghost" data-call="getAddress">getAddress()</button>
           </div>
@@ -201,6 +202,7 @@
               <div class="row">
                 <input class="field" id="invoice" placeholder="rgb:…/…utxob:…" />
                 <button class="ghost" data-call="decodeRgbInvoice">decodeRgbInvoice()</button>
+                <button class="ghost" data-call="getReceivedMint">getReceivedMint()</button>
                 <button data-call="sendInvoice">sendAsset({ invoice })</button>
               </div>
             </div>
@@ -355,12 +357,17 @@
             return { enabled: p.enabled, methods: Object.keys(Object.getOwnPropertyDescriptors(p)) };
           }),
         enable: () => run("enable()", async () => (await provider()).enable()),
+        isEnabled: () => run("isEnabled()", async () => (await provider()).isEnabled()),
         listProviders: () =>
           run("listProviders()", async () =>
             (await listProviders({ timeoutMs: 400 })).map((d) => d.info),
           ),
         decodeRgbInvoice: () =>
           run("decodeRgbInvoice()", async () => (await provider()).decodeRgbInvoice(str("invoice"))),
+        getReceivedMint: () =>
+          run("getReceivedMint()", async () =>
+            (await provider()).getReceivedMint({ invoice: str("invoice") }),
+          ),
         conformance: () =>
           run("runConformance()", async () => formatReport(await runConformance(await provider()))),
         mockOn: () =>

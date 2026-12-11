@@ -48,6 +48,7 @@ try {
 | Method | Purpose |
 |--------|---------|
 | `enable()` / `getInfo()` | Connect the origin; learn network, runtime and served methods |
+| `isEnabled()` | Whether the origin is already connected, without a prompt; restores a session after a reload |
 | `getAddress()` | Bitcoin address that anchors the wallet's RGB state |
 | `blindReceive(args?)` | Blinded-UTXO receive invoice; omit `assetId` for any asset, including one the wallet has never held |
 | `witnessReceive(args?)` | Witness receive invoice: the sender funds the UTXO, so it works on an empty wallet |
@@ -61,6 +62,7 @@ try {
 | `sendAsset(args)` | Send against an RGB invoice, or explicitly |
 | `listTransfers(id?)` / `getTransferStatus(id)` | Transfer history and status |
 | `decodeRgbInvoice(invoice)` | What an invoice asks for, before you pay it — read-only, no prompt |
+| `getReceivedMint({ invoice })` | A BFA mint a bridge prepared for one of the wallet's invoices, checked before paying the EVM lock — read-only, no prompt |
 | `makeLnInvoice(args)` / `payLnInvoice(args)` | RGB over Lightning; listed in `methods` only when the wallet has a Lightning node |
 | `on` / `off` | `transferReceived` and `transferSettled` events |
 

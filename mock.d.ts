@@ -8,10 +8,12 @@
 import type {
   RgbAsset,
   RgbEvent,
+  RgbGetReceivedMintArgs,
   RgbMethod,
   RgbProtocol,
   RgbProvider,
   RgbProviderInfo,
+  RgbReceivedMint,
   RgbTransfer,
 } from "./index.js";
 
@@ -27,6 +29,12 @@ export interface MockProviderOptions {
   autoEnable?: boolean;
   /** Make every confirmation-gated call reject with `USER_REJECTED`. */
   rejectConfirmations?: boolean;
+  /**
+   * Fixture for `getReceivedMint`, which the mock then lists in `methods`. It
+   * runs after the access and invoice checks; the mock cannot validate a real
+   * consignment.
+   */
+  getReceivedMint?: (args: RgbGetReceivedMintArgs) => Promise<RgbReceivedMint | null>;
   /** Assets the wallet starts with. Balances default to 0. */
   assets?: Array<RgbAsset & { balance?: number }>;
   /** Delay every call by this many milliseconds, to shake out missing awaits. */

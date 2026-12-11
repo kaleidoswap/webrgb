@@ -82,6 +82,12 @@ export async function runConformance(provider, options = {}) {
     });
   }
 
+  if (provider.enabled && typeof provider.isEnabled === "function") {
+    await check("isEnabled-after-enable", async () => {
+      assert((await provider.isEnabled()) === true, "isEnabled() is not true after enable()");
+    });
+  }
+
   if (!provider.enabled) {
     checks.push({
       name: "getInfo-shape",
@@ -245,6 +251,19 @@ export async function runConformance(provider, options = {}) {
     );
     const leak = findOutpoint(balance);
     assert(!leak, `getBtcBalance() exposes an outpoint (${leak})`);
+  });
+
+  await check("getReceivedMint-foreign-invoice", async () => {
+    const seen = info;
+    if (!seen || !supports(seen, "getReceivedMint")) return "the wallet does not serve getReceivedMint";
+    try {
+      await provider.getReceivedMint({ invoice: "rgb:~/~/~/bc:utxob:webrgb-conformance-not-issued" });
+    } catch (err) {
+      const code = providerErrorCode(err);
+      assert(code === "INVALID_PARAMS", `a foreign invoice rejected with ${code}, not INVALID_PARAMS`);
+      return;
+    }
+    throw new Error("getReceivedMint() answered for an invoice the wallet did not issue");
   });
 
   await check("getAssetMetadata-miss", async () => {

@@ -1,4 +1,4 @@
-# @kaleidorg/webrgb
+# @kaleidoswap/webrgb
 
 **WebRGB** is the `window.rgb` provider a wallet injects into web pages so a dApp can issue, receive, send and track [RGB](https://rgb.tech) assets, and pay or receive them over Lightning, without running its own RGB backend. It sits next to [WebLN](https://www.webln.dev/) (`window.webln`) and WebBTC (`window.webbtc`) and follows the same conventions: one `enable()` consent per origin, a confirmation in the wallet for every funds-touching call, and errors that carry a `code`.
 
@@ -11,7 +11,7 @@ The [playground](https://kaleidoswap.github.io/webrgb/) imports this module and 
 ## Install
 
 ```bash
-npm install @kaleidorg/webrgb
+npm install @kaleidoswap/webrgb
 ```
 
 Importing anything from the package augments `Window`, so `window.rgb` is typed everywhere. For WebLN typings use `@webbtc/webln-types`; for NIP-07 use `nostr-tools`.
@@ -19,7 +19,7 @@ Importing anything from the package augments `Window`, so `window.rgb` is typed 
 ## Usage
 
 ```ts
-import { requestProvider, isProviderError, supports, toAssetArray } from "@kaleidorg/webrgb";
+import { requestProvider, isProviderError, supports, toAssetArray } from "@kaleidoswap/webrgb";
 
 try {
   // Waits for the wallet if the page ran first; `enable` connects the origin.
@@ -48,6 +48,7 @@ try {
 | Method | Purpose |
 |--------|---------|
 | `enable()` / `getInfo()` | Connect the origin; learn network, runtime and served methods |
+| `isEnabled()` | Whether the origin is already connected, without a prompt; restores a session after a reload |
 | `getAddress()` | Bitcoin address that anchors the wallet's RGB state |
 | `blindReceive(args?)` | Blinded-UTXO receive invoice; omit `assetId` for any asset, including one the wallet has never held |
 | `witnessReceive(args?)` | Witness receive invoice: the sender funds the UTXO, so it works on an empty wallet |
@@ -61,6 +62,7 @@ try {
 | `sendAsset(args)` | Send against an RGB invoice, or explicitly |
 | `listTransfers(id?)` / `getTransferStatus(id)` | Transfer history and status |
 | `decodeRgbInvoice(invoice)` | What an invoice asks for, before you pay it — read-only, no prompt |
+| `getReceivedMint({ invoice })` | A BFA mint a bridge prepared for one of the wallet's invoices, checked before paying the EVM lock — read-only, no prompt |
 | `makeLnInvoice(args)` / `payLnInvoice(args)` | RGB over Lightning; listed in `methods` only when the wallet has a Lightning node |
 | `on` / `off` | `transferReceived` and `transferSettled` events |
 
@@ -73,8 +75,8 @@ Feature-detect with `supports(info, method)` rather than assuming a method exist
 A blinded invoice needs a receiving slot on a colorable UTXO. A fresh wallet has none; a wallet whose UTXOs all hold assets may still have room on one of them, or may not. When it cannot allocate a slot, it rejects with `NO_AVAILABLE_UTXOS`. A faucet-style page can then ask the wallet to create some, or fall back to a witness invoice, which the sender funds:
 
 ```ts
-import { providerErrorCode, supports } from "@kaleidorg/webrgb";
-import type { RgbInfo, RgbProvider } from "@kaleidorg/webrgb";
+import { providerErrorCode, supports } from "@kaleidoswap/webrgb";
+import type { RgbInfo, RgbProvider } from "@kaleidoswap/webrgb";
 
 async function receiveInvoice(rgb: RgbProvider, info: RgbInfo): Promise<string> {
   try {
@@ -99,7 +101,7 @@ async function receiveInvoice(rgb: RgbProvider, info: RgbInfo): Promise<string> 
 `window.rgb` is a single slot, so two installed wallets cannot both own it. Wallets also announce themselves, EIP-6963 style, and `listProviders()` collects the answers:
 
 ```ts
-import { listProviders } from "@kaleidorg/webrgb";
+import { listProviders } from "@kaleidoswap/webrgb";
 
 for (const { info, provider } of await listProviders()) {
   console.log(info.name, info.rdns); // show a picker, then use `provider`
@@ -111,7 +113,7 @@ for (const { info, provider } of await listProviders()) {
 Wallet side, one call joins discovery:
 
 ```ts
-import { announceProvider } from "@kaleidorg/webrgb";
+import { announceProvider } from "@kaleidoswap/webrgb";
 
 announceProvider({
   info: { uuid: crypto.randomUUID(), name: "Example", rdns: "com.example.wallet" },
@@ -121,10 +123,10 @@ announceProvider({
 
 ## Building without a wallet
 
-`@kaleidorg/webrgb/mock` is an in-memory provider that enforces the same rules a real one does — `NOT_ENABLED` before `enable()`, `METHOD_NOT_SUPPORTED` for anything absent from `getInfo().methods`, a confirmation step you can make refuse:
+`@kaleidoswap/webrgb/mock` is an in-memory provider that enforces the same rules a real one does — `NOT_ENABLED` before `enable()`, `METHOD_NOT_SUPPORTED` for anything absent from `getInfo().methods`, a confirmation step you can make refuse:
 
 ```ts
-import { createMockProvider, installMockProvider, mockPsbt } from "@kaleidorg/webrgb/mock";
+import { createMockProvider, installMockProvider, mockPsbt } from "@kaleidoswap/webrgb/mock";
 
 // In a test:
 const rgb = createMockProvider({ protocol: "RGB_LN", assets: [{ id: "rgb:x", balance: 100 }] });
@@ -142,10 +144,10 @@ const { uninstall } = installMockProvider();
 
 ## Conformance
 
-`@kaleidorg/webrgb/conformance` checks a live wallet against `SPEC.md` using read-only calls only, so it raises no confirmation:
+`@kaleidoswap/webrgb/conformance` checks a live wallet against `SPEC.md` using read-only calls only, so it raises no confirmation:
 
 ```ts
-import { runConformance, formatReport } from "@kaleidorg/webrgb/conformance";
+import { runConformance, formatReport } from "@kaleidoswap/webrgb/conformance";
 
 console.log(formatReport(await runConformance(window.rgb!)));
 ```

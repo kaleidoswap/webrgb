@@ -1,11 +1,12 @@
 /**
- * Runtime half of @kaleidorg/webrgb/mock. Types live in mock.d.ts.
+ * Runtime half of @kaleidoswap/webrgb/mock. Types live in mock.d.ts.
  */
 
 import { announceProvider } from "./index.js";
 
 const BASE_METHODS = [
   "enable",
+  "isEnabled",
   "getInfo",
   "getAddress",
   "blindReceive",
@@ -58,7 +59,12 @@ export function createMockProvider(options = {}) {
   let vanillaSats = options.vanillaSats ?? 100_000;
   const createdAt = Math.floor(Date.now() / 1000);
   const methods =
-    options.methods ?? (protocol === "RGB_LN" ? [...BASE_METHODS, ...LN_METHODS] : BASE_METHODS);
+    options.methods ??
+    [
+      ...BASE_METHODS,
+      ...(protocol === "RGB_LN" ? LN_METHODS : []),
+      ...(options.getReceivedMint ? ["getReceivedMint"] : []),
+    ];
 
   /** `issuedSupply` is fixed at creation; `balance` changes as assets move. */
   /** @type {Map<string, { asset: import("./index.js").RgbAsset, balance: number, issuedSupply: number }>} */
@@ -152,6 +158,12 @@ export function createMockProvider(options = {}) {
       if (enabled) return;
       if (!autoEnable) throw fail("User rejected the connection", "USER_REJECTED");
       enabled = true;
+    },
+
+    async isEnabled() {
+      calls.push({ method: "isEnabled", args: [] });
+      if (latencyMs > 0) await new Promise((r) => setTimeout(r, latencyMs));
+      return enabled;
     },
 
     async getInfo() {
@@ -399,6 +411,21 @@ export function createMockProvider(options = {}) {
       return match
         ? { found: true, status: match.status ?? null, transfer: { ...match } }
         : { found: false, status: null, transfer: null };
+    },
+
+    /** @param {import("./index.js").RgbGetReceivedMintArgs} args */
+    async getReceivedMint(args) {
+      await call("getReceivedMint", [args]);
+      const invoice = args?.invoice;
+      if (typeof invoice !== "string" || !invoice) throw fail("An invoice is required", "INVALID_PARAMS");
+      const recipientId = parseRecipientId(invoice);
+      if (!recipientId || !receives.has(recipientId)) {
+        throw fail("The wallet did not issue this invoice", "INVALID_PARAMS");
+      }
+      if (!options.getReceivedMint) {
+        throw fail("getReceivedMint is not supported by this wallet", "METHOD_NOT_SUPPORTED");
+      }
+      return await options.getReceivedMint({ invoice });
     },
 
     /** @param {{ invoice: string } | string} args */

@@ -1,5 +1,5 @@
 /**
- * Runtime half of @kaleidorg/webrgb/conformance. Types live in conformance.d.ts.
+ * Runtime half of @kaleidoswap/webrgb/conformance. Types live in conformance.d.ts.
  */
 
 import { providerErrorCode, supports, toAssetArray, toTransferArray } from "./index.js";
@@ -22,6 +22,7 @@ const LN_METHODS = ["makeLnInvoice", "payLnInvoice"];
 /** @type {readonly Exclude<keyof import("./index.js").RgbProvider, "enabled">[]} */
 const PROVIDER_METHODS = [
   "enable",
+  "isEnabled",
   "getInfo",
   "getAddress",
   "blindReceive",
@@ -40,6 +41,7 @@ const PROVIDER_METHODS = [
   "listTransfers",
   "getTransferStatus",
   "decodeRgbInvoice",
+  "getReceivedMint",
   "makeLnInvoice",
   "payLnInvoice",
   "on",
@@ -107,6 +109,12 @@ export async function runConformance(provider, options = {}) {
     });
     await check("enable-idempotent", async () => {
       await provider.enable();
+    });
+  }
+
+  if (provider.enabled) {
+    await check("isEnabled-after-enable", async () => {
+      assert((await provider.isEnabled()) === true, "isEnabled() is not true after enable()");
     });
   }
 
@@ -307,6 +315,19 @@ export async function runConformance(provider, options = {}) {
     );
     const leak = findOutpoint(balance);
     assert(!leak, `getBtcBalance() exposes an outpoint (${leak})`);
+  });
+
+  await check("getReceivedMint-foreign-invoice", async () => {
+    const seen = info;
+    if (!seen || !supports(seen, "getReceivedMint")) return "the wallet does not serve getReceivedMint";
+    try {
+      await provider.getReceivedMint({ invoice: "rgb:~/~/~/bc:utxob:webrgb-conformance-not-issued" });
+    } catch (err) {
+      const code = providerErrorCode(err);
+      assert(code === "INVALID_PARAMS", `a foreign invoice rejected with ${code}, not INVALID_PARAMS`);
+      return;
+    }
+    throw new Error("getReceivedMint() answered for an invoice the wallet did not issue");
   });
 
   await check("getAssetMetadata-miss", async () => {

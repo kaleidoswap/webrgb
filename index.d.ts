@@ -65,6 +65,7 @@ export type RgbTransferStatus =
  */
 export type RgbMethod =
   | "enable"
+  | "isEnabled"
   | "getInfo"
   | "getAddress"
   | "blindReceive"
@@ -83,6 +84,7 @@ export type RgbMethod =
   | "listTransfers"
   | "getTransferStatus"
   | "decodeRgbInvoice"
+  | "getReceivedMint"
   | "makeLnInvoice"
   | "payLnInvoice"
   | "on"
@@ -347,10 +349,51 @@ export interface RgbPayLnInvoiceResult {
 
 export type RgbEvent = "transferReceived" | "transferSettled";
 
+export interface RgbGetReceivedMintArgs {
+  /** The complete RGB invoice, unchanged, as the wallet returned it. */
+  invoice: string;
+}
+
+/** A BFA mint the wallet checked for one of its invoices. Integers are canonical unsigned decimal strings. */
+export interface RgbReceivedMint {
+  /** The unchanged invoice supplied to getReceivedMint. */
+  invoice: string;
+  recipientId: string;
+  /**
+   * The asset of the validated consignment, also for an any-asset invoice.
+   * Compare it with the selected asset before paying.
+   */
+  assetId: string;
+  /** Same network identifier as getInfo().network. */
+  network: string;
+  /**
+   * Witness transaction ID: lowercase 64-character hex. May be absent until
+   * the wallet links the receive to it; `lockId` already commits to it.
+   */
+  txid?: string;
+  /** RGB transition ID of the mint: lowercase 64-character hex. */
+  opid: string;
+  /** EVM lock identifier: lowercase 64-character hex. */
+  lockId: string;
+  /** Net RGB mint amount in the asset's base units, not the gross EVM deposit. */
+  amount: string;
+  /** Exclusive lock-chain block deadline for deposit inclusion. */
+  beforeBlock: string;
+  /** EVM lock chain ID as a decimal string. */
+  evmChainId: string;
+  /** Lowercase 0x-prefixed 20-byte lock contract address. */
+  bridgeContract: string;
+}
+
 export interface RgbProvider {
   readonly enabled: boolean;
   /** Connect the origin. Shares the approval with webln/webbtc. */
   enable(): Promise<void>;
+  /**
+   * Whether this origin is already connected, without prompting. `true` makes
+   * the provider usable without `enable()`, e.g. after a page reload.
+   */
+  isEnabled(): Promise<boolean>;
   getInfo(): Promise<RgbInfo>;
   /** Bitcoin address of the RGB wallet, used to anchor RGB state. */
   getAddress(): Promise<{ address: string }>;
@@ -411,6 +454,11 @@ export interface RgbProvider {
    * confirmation. Served only by wallets that list it in `getInfo().methods`.
    */
   decodeRgbInvoice(args: { invoice: string } | string): Promise<RgbDecodedInvoice>;
+  /**
+   * The BFA mint the wallet checked for an invoice it issued to this origin,
+   * or `null` while none is ready. Read-only after `enable()`.
+   */
+  getReceivedMint(args: RgbGetReceivedMintArgs): Promise<RgbReceivedMint | null>;
   /** RGB over Lightning; `RGB_LN` wallets only. */
   makeLnInvoice(args: RgbMakeLnInvoiceArgs): Promise<RgbMakeLnInvoiceResult>;
   /** Pay a BOLT-11 invoice that carries an asset; `RGB_LN` wallets only. */

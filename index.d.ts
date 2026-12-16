@@ -190,7 +190,11 @@ export interface RgbAssetMetadata {
   details: string | null;
   /** Integer, 0..255. */
   precision: number;
-  issuedSupply: number;
+  /**
+   * Initial supply in base units: a canonical u64 decimal string, `"0"`
+   * included. Neither the wallet's balance nor the circulating supply.
+   */
+  issuedSupply: string;
   /** Unix time in seconds, a safe integer. */
   timestamp: number;
   media: { mime: string; digest: string } | null;

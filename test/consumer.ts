@@ -74,6 +74,8 @@ async function useRgb(): Promise<void> {
   const { refreshed }: { refreshed: boolean } = await window.rgb.refresh("rgb:x");
   void refreshed;
   const meta = await window.rgb.getAssetMetadata("rgb:x");
+  const supply: string = meta.issuedSupply;
+  void supply;
   meta.ticker?.toLowerCase();
   meta.media?.mime.length;
   const signed = await window.rgb.signPsbt("cHNidP8B", { finalize: true });

@@ -69,12 +69,12 @@ export function createMockProvider(options = {}) {
     ];
 
   /** `issuedSupply` is fixed at creation; `balance` changes as assets move. */
-  /** @type {Map<string, { asset: import("./index.js").RgbAsset, balance: number, issuedSupply: number }>} */
+  /** @type {Map<string, { asset: import("./index.js").RgbAsset, balance: number, issuedSupply: string }>} */
   const assets = new Map();
   for (const [index, entry] of (options.assets ?? []).entries()) {
     const { balance = 0, ...asset } = entry;
     const id = asset.id ?? asset.asset_id ?? `rgb:mock-${index + 1}`;
-    const issuedSupply = typeof asset.issuedSupply === "number" ? asset.issuedSupply : balance;
+    const issuedSupply = String(asset.issuedSupply ?? balance);
     assets.set(id, { asset: { ...asset, id }, balance, issuedSupply });
   }
 
@@ -340,7 +340,7 @@ export function createMockProvider(options = {}) {
         precision: args.precision ?? 0,
       };
       const supply = args.amounts.reduce((sum, amount) => sum + amount, 0);
-      assets.set(assetId, { asset, balance: supply, issuedSupply: supply });
+      assets.set(assetId, { asset, balance: supply, issuedSupply: String(supply) });
       return { assetId, asset: /** @type {Record<string, unknown>} */ ({ ...asset }) };
     },
 

@@ -414,7 +414,7 @@ describe("mock provider", () => {
     assert.equal((await rgb.getAssetBalance(assetId)).balance, 900);
     assert.equal(sent.status, "WaitingCounterparty");
     // The initial supply does not follow the balance.
-    assert.equal((await rgb.getAssetMetadata(assetId)).issuedSupply, 1000);
+    assert.equal((await rgb.getAssetMetadata(assetId)).issuedSupply, "1000");
 
     const transfers = toTransferArray(await rgb.listTransfers(assetId));
     assert.equal(transfers.length, 1);
@@ -490,6 +490,15 @@ describe("mock provider", () => {
     const decoded = await rgb.decodeRgbInvoice("rgb:a/RGB20/0+utxob:zero");
     assert.equal(decoded.amount, null);
     assert.equal((await rgb.decodeRgbInvoice("rgb:a/RGB20/5+utxob:five")).amount, 5);
+  });
+
+  it("keeps a supply a number cannot hold exact", async () => {
+    const max = "18446744073709551615";
+    const rgb = createMockProvider({ assets: [{ id: "rgb:a", balance: 1, issuedSupply: max }] });
+    await rgb.enable();
+    assert.equal((await rgb.getAssetMetadata("rgb:a")).issuedSupply, max);
+    const report = await runConformance(rgb);
+    assert.equal(report.checks.find((c) => c.name === "getAssetMetadata-shape")?.status, "pass");
   });
 
   it("decodes the amount of a witness invoice", async () => {
@@ -647,7 +656,7 @@ describe("mock provider", () => {
     assert.equal(meta.schema, "nia");
     assert.equal(meta.ticker, "A");
     assert.equal(meta.precision, 2);
-    assert.equal(meta.issuedSupply, 40);
+    assert.equal(meta.issuedSupply, "40");
     assert.equal(meta.media, null);
     await assert.rejects(rgb.getAssetMetadata("rgb:nope"), (err) => {
       assert.equal(providerErrorCode(err), "ASSET_NOT_FOUND");
@@ -871,7 +880,7 @@ describe("conformance", () => {
       freeColorableUtxos: 0,
     });
     const goodMeta = (/** @type {string} */ assetId) => ({ assetId, schema: "nia", ticker: null,
-      name: "A", details: null, precision: 2, issuedSupply: 1, timestamp: 1_700_000_000, media: null });
+      name: "A", details: null, precision: 2, issuedSupply: "1", timestamp: 1_700_000_000, media: null });
 
     /**
      * @param {(balance: any) => void} breakBalance
@@ -918,6 +927,10 @@ describe("conformance", () => {
       ["precision above 255", (m) => { m.precision = 256; }],
       ["negative precision", (m) => { m.precision = -1; }],
       ["fractional precision", (m) => { m.precision = 1.5; }],
+      ["numeric supply", (m) => { m.issuedSupply = 1; }],
+      ["supply with a leading zero", (m) => { m.issuedSupply = "01"; }],
+      ["negative supply", (m) => { m.issuedSupply = "-1"; }],
+      ["supply above u64", (m) => { m.issuedSupply = "18446744073709551616"; }],
       ["fractional timestamp", (m) => { m.timestamp = 1.5; }],
       ["unsafe timestamp", (m) => { m.timestamp = unsafe; }],
     ];

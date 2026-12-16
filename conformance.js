@@ -359,7 +359,12 @@ export async function runConformance(provider, options = {}) {
       Number.isInteger(meta.precision) && meta.precision >= 0 && meta.precision <= 255,
       "precision is not an integer in 0..255",
     );
-    assert(typeof meta.issuedSupply === "number", "issuedSupply is not a number");
+    assert(
+      typeof meta.issuedSupply === "string" &&
+        /^(0|[1-9]\d{0,19})$/.test(meta.issuedSupply) &&
+        BigInt(meta.issuedSupply) <= 18446744073709551615n,
+      "issuedSupply is not a canonical u64 decimal string",
+    );
     assert(Number.isSafeInteger(meta.timestamp), "timestamp is not a safe integer");
     assert(
       meta.media === null ||

@@ -24,6 +24,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** `getAssetMetadata().issuedSupply` is a canonical u64 decimal string instead
+  of a `number`, which cannot hold every u64. Read it with
+  `BigInt(meta.issuedSupply)`, which accepts both forms; see SPEC.md §8.
+  Conformance checks it. Matches `@utexo/webrgb`.
 - SPEC.md §4: a method's presence is not a support check; dApps check
   `methods`.
 - `freeColorableUtxos` counts empty UTXOs, not receiving capacity: `0` does not

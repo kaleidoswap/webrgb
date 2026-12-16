@@ -184,9 +184,12 @@ around them.
 - **`getAssetMetadata(assetId)`** returns the asset's contract data:
   `{ assetId, schema, ticker, name, details, precision, issuedSupply,
   timestamp, media }`, with `ticker`, `details` and `media` `null` when
-  absent. `precision` is an integer in 0..255 and `timestamp` a Unix time in
-  seconds, as a safe integer. An unknown asset MUST reject with
-  `ASSET_NOT_FOUND`.
+  absent. `issuedSupply` is the initial supply in base units, as a canonical
+  unsigned u64 decimal string (`"0"` included), because a `number` cannot hold
+  every u64. It is neither the wallet's balance nor the circulating supply, and
+  a wallet MUST NOT convert it through a floating-point number.
+  `precision` is an integer in 0..255 and `timestamp` a Unix time in seconds,
+  as a safe integer. An unknown asset MUST reject with `ASSET_NOT_FOUND`.
 - **`signPsbt(psbt, { finalize? })`** signs, in a base64 PSBT, the inputs the
   RGB wallet controls and returns `{ psbt, signedInputs }`, the PSBT again in
   base64 and finalized when `finalize` is `true`. A PSBT with no input the
@@ -376,5 +379,16 @@ rejects with `INVALID_PARAMS`.
 
 This document and `index.d.ts` version together. A method added to the
 interface is a minor version of the package; a changed signature is a major
-one. Where a wallet and this document disagree, the wallet is what pages see —
+one, or a minor one before 1.0, with a migration note below. Where a wallet
+and this document disagree, the wallet is what pages see —
 [open an issue](https://github.com/kaleidoswap/webrgb/issues).
+
+### Migrating to 0.7.0
+
+`getAssetMetadata().issuedSupply` changes from a `number` to a decimal string.
+
+- **dApps:** read it with `BigInt(meta.issuedSupply)`, which also accepts the
+  number an older wallet returns. Do not use `Number()` or arithmetic operators
+  on it: large supplies lose precision, and `+` concatenates strings.
+- **Wallets:** return the backend's u64 as a string, without converting it
+  through `number`.
